@@ -25,9 +25,20 @@ def test_stdio_protocol_lists_only_read_tools(monkeypatch, tmp_path):
                 await session.initialize()
                 tools = {tool.name: tool for tool in (await session.list_tools()).tools}
                 names = set(tools)
-                assert len(names) == 58
+                assert len(names) == 68
                 assert tools['save_business_settings'].annotations.readOnlyHint is False
                 assert tools['save_business_settings'].annotations.openWorldHint is False
+                assert tools['business_valuation'].annotations.openWorldHint is False
+                assert tools['business_valuation'].annotations.readOnlyHint is False
+                assert tools['business_import'].annotations.openWorldHint is False
+                assert tools['business_import'].annotations.readOnlyHint is False
+                template=await session.call_tool('business_import',{'action':'template','market':'wb','kind':'costs'})
+                assert not template.isError and 'effective_from' in template.structuredContent['columns']
+                dashboard = tools['business_dashboard']
+                assert dashboard.outputSchema
+                panel = (await session.read_resource(dashboard.meta['ui']['resourceUri'])).contents[0]
+                assert panel.mimeType == 'text/html;profile=mcp-app'
+                assert 'ui/notifications/tool-result' in panel.text
                 report = tools["get_product_rnp"]
                 assert report.annotations.readOnlyHint
                 uri = report.meta["ui"]["resourceUri"]

@@ -203,9 +203,9 @@ endpoints:
   scope: seller
   safety: read
   pagination: cursor
-  summary: Available + reserved quantity per product. v4 is current.
+  summary: Total present and reserved per product/scheme. Available = present - reserved.
   params:
-    body: '{filter:{visibility:''ALL''}, limit, last_id}'
+    body: '{filter:{visibility:''ALL''}, limit, cursor}'
   doc: https://docs.ozon.ru/api/seller/
   keywords:
   - остатки
@@ -280,15 +280,15 @@ endpoints:
   path: /v4/posting/fbs/list
   scope: seller
   safety: read
-  pagination: offset
+  pagination: cursor
   summary: FBS shipments for a period (<=1yr), filter by status.
   params:
-    body: '{filter:{since, to, status}, limit, offset, with:{}}'
+    body: '{filter:{since, to}, limit<=100, cursor, sort_dir, with:{}}'
   doc: https://docs.ozon.ru/api/seller/
   keywords:
   - заказы фбс
   - отправления
-  items_path: result.postings
+  items_path: postings
 - operation_id: ozon_fbs_get
   section: orders_fbs
   method: POST
@@ -345,15 +345,15 @@ endpoints:
   path: /v3/posting/fbo/list
   scope: seller
   safety: read
-  pagination: offset
+  pagination: cursor
   summary: FBO shipments for a period.
   params:
-    body: '{filter:{since, to, status}, limit, offset, with:{}}'
+    body: '{filter:{since, to}, limit<=100, cursor, sort_dir, with:{}}'
   doc: https://docs.ozon.ru/api/seller/
   keywords:
   - заказы фбо
   - отправления фбо
-  items_path: result
+  items_path: postings
 - operation_id: ozon_fbo_get
   section: orders_fbo
   method: POST
@@ -1746,11 +1746,13 @@ endpoints:
   host: api-seller.ozon.ru
   path: /v1/product/info/discounted
   scope: seller
-  safety: write
-  summary: GetMarkdownInfo (auto-imported from go-client; UNVERIFIED — confirm body/params
-    in docs).
-  doc: https://docs.ozon.ru/api/seller/
+  safety: read
+  summary: Read condition details and original SKU for discounted product SKUs.
+  params:
+    body: '{discounted_skus: [SKU, ...]}'
+  doc: https://docs.ozon.ru/api/seller/#operation/ProductAPI_GetProductInfoDiscounted
   pagination: none
+  items_path: items
 - operation_id: ozon_number_of_subs_to_product_availability
   section: products
   method: POST

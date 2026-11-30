@@ -10,7 +10,7 @@ def test_gateway_has_only_allowlisted_tools():
     names = set(gateway._tool_manager._tools)
     assert names == READ_ONLY_TOOLS | LOCAL_BUSINESS_TOOLS
     assert len(READ_ONLY_TOOLS) == 55
-    assert len(names) == 58
+    assert len(names) == 68
     assert "wb_get_fbs_stocks" in names
     assert not any(
         part in name

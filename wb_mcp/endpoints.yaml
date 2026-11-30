@@ -833,7 +833,7 @@ endpoints:
   host: marketplace-api.wildberries.ru
   path: /api/v3/warehouses
   scope: marketplace
-  safety: read
+  safety: write
   summary: Создать склад продавца
   doc: ''
   pagination: none
@@ -3275,3 +3275,29 @@ endpoints:
   doc: ''
   items_path: uris
   pagination: none
+- operation_id: wb_get_api_advert_v3_adverts
+  section: Кампании
+  method: GET
+  host: advert-api.wildberries.ru
+  path: /api/advert/v3/adverts
+  scope: promotion
+  safety: read
+  summary: Информация о кампаниях, nmId и датах изменений по подтверждённым ID
+  doc: https://dev.wildberries.ru/docs/openapi/promotion
+  pagination: none
+  items_path: adverts
+  params:
+    query: '{advertIds: comma-separated campaign IDs, maximum 50; do not combine with filters}'
+- operation_id: wb_get_api_advert_v4_fullstats
+  section: Статистика
+  method: GET
+  host: advert-api.wildberries.ru
+  path: /api/advert/v4/fullstats
+  scope: promotion
+  safety: read
+  summary: Плоская статистика кампаний для независимой проверки пропущенных ID
+  doc: https://dev.wildberries.ru/docs/openapi/promotion
+  pagination: none
+  items_path: rows
+  params:
+    query: '{advertIds: comma-separated campaign IDs, beginDate: YYYY-MM-DD, endDate: YYYY-MM-DD}'

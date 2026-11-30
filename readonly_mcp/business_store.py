@@ -72,6 +72,9 @@ class BusinessStore:
             effective=str(date.fromisoformat(cost['effective_from']))
             value=dict(article=article,amount=decimal_input(cost['amount']),
                        currency='RUB',effective_from=effective,source='user_chat')
+            if cost.get('sku') is not None:
+                if not str(cost['sku']).strip() or str(cost['sku'])=='0':raise ValueError('Invalid cost SKU')
+                value['sku']=str(cost['sku'])
             entries.append(('cost',article,effective,encoded(value)))
         if tax is not None:
             if tax['regime'] not in REGIMES:
@@ -96,11 +99,11 @@ class BusinessStore:
         scope(market,cabinet)
         day=str(date.fromisoformat(on_date))
         with self.connection() as db:
-            records=db.execute('SELECT kind,article,payload FROM inputs WHERE market=? AND cabinet=? '
+            records=db.execute('SELECT id,kind,article,payload,recorded_at FROM inputs WHERE market=? AND cabinet=? '
                 'AND effective_from<=? ORDER BY effective_from,id',(market,cabinet,day)).fetchall()
         result=dict(costs={},tax=None,market=market,cabinet=cabinet,on_date=day)
         for record in records:
-            value=json.loads(record['payload'])
+            value={**json.loads(record['payload']),'input_revision_id':record['id'],'recorded_at':record['recorded_at']}
             if record['kind']=='tax':
                 result['tax']=value
             else:
@@ -139,3 +142,10 @@ class BusinessStore:
                            'ORDER BY retrieved_at DESC,id DESC LIMIT 1',(encoded(context),)).fetchone()
         return None if row is None else dict(id=row['id'],payload=json.loads(row['payload']),
                                             retrieved_at=row['retrieved_at'])
+
+    def snapshot_by_id(self,identifier,context):
+        """Read a referenced immutable source only inside its complete cabinet context."""
+        with self.connection() as db:
+            row=db.execute('SELECT id,payload,retrieved_at FROM snapshots WHERE id=? AND context=? AND complete=1',
+                (identifier,encoded(context))).fetchone()
+        return None if row is None else dict(id=row['id'],payload=json.loads(row['payload']),retrieved_at=row['retrieved_at'])

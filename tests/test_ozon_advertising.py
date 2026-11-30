@@ -42,3 +42,12 @@ async def test_pending_report_is_resumed_without_generating_another_job(monkeypa
         campaign_id='1',report_id=UUID('a1d656dc-d5cc-4863-8f76-78a118349b5c'))
     assert result['status']=='in_progress'
     assert result['report_id']=='a1d656dc-d5cc-4863-8f76-78a118349b5c'
+
+
+def test_cpc_report_total_and_daily_components_are_preserved_when_they_differ():
+    header='День;sku;Показы;Клики;Добавления в корзину;Расход, ₽, с НДС;Продано товаров;Продажи в продвижении, ₽\n'
+    text=header+'16.11.2026;10;100;10;3;10,01;2;100,00\n17.11.2026;10;100;10;3;10,01;2;100,00\nВсего;;200;20;6;20,01;4;200,00\n'
+    result=parse_cpc_csv(text,'1',date(2026,11,16),date(2026,11,22))
+    assert result['expense_rub']=='20.01'
+    assert result['products'][0]['expense_rub']=='20.02'
+    assert result['component_difference_rub']=='-0.01'

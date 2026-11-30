@@ -7,7 +7,7 @@ loops. Anything exotic can still be paged manually via the generic executor.
 Supported styles (EndpointSpec.pagination):
 - offset          : limit/offset (in body for POST, query for GET); stop on empty page
 - last_id         : Ozon — body filter, response result.last_id
-- cursor          : Ozon v4/v5 — top-level "cursor" token + "total"
+- cursor          : Ozon v4/v5 — top-level "cursor" token + "total_items" (legacy "total" fallback)
 - page            : body page/page_size, response result.page_count
 - lastchangedate  : WB statistics — query dateFrom = last row's lastChangeDate
 - page_query      : Avito — query page=1,2,3… (page size left to the caller /
@@ -55,6 +55,16 @@ def _to_int(value: Any) -> Optional[int]:
         return None
 
 
+def _page_total(data: Any, style: str) -> Optional[int]:
+    """Prefer Ozon's replacement field even when both old and new are present."""
+    payload = data.get("result", data) if style == "last_id" and isinstance(data, dict) else data
+    if not isinstance(payload, dict):
+        return None
+    value = payload.get("total_items") if "total_items" in payload else payload.get("total")
+    total = _to_int(value)
+    return total if total is not None and total >= 0 else None
+
+
 async def fetch_all(
     client: MarketplaceClient,
     spec: EndpointSpec,
@@ -80,6 +90,7 @@ async def fetch_all(
     query = dict(base_query or {})
     body = dict(base_body or {})
     seen_cursor: Optional[str] = None
+    expected_total: Optional[int] = None
 
     while True:
         # paging params go in the query for GET, the body for POST
@@ -122,12 +133,16 @@ async def fetch_all(
                               details={'pages_fetched': pages, 'items_fetched': len(items)})
         items.extend(page_items)
         pages += 1
+        if style in ("cursor", "last_id"):
+            declared = _page_total(data, style)
+            if declared is not None:
+                expected_total = declared
 
         truncated = len(items) >= max_items or pages >= max_pages
         if truncated:
             return _result(items[:max_items], pages, truncated=True)
         if not page_items:
-            return _result(items, pages, truncated=False)
+            return _result(items, pages, truncated=expected_total is not None and len(items) != expected_total)
 
         # advance cursor per style
         if style == "offset":
@@ -137,16 +152,18 @@ async def fetch_all(
             pass
         elif style == "cursor":
             cur = _dig(data, "cursor")
-            total = _to_int(_dig(data, "total"))
+            total = expected_total
             if total is not None and len(items) >= total:
-                return _result(items, pages, truncated=False)
+                return _result(items, pages, truncated=len(items) != total)
             if not cur or cur == seen_cursor:
                 return _result(items, pages, truncated=bool(cur) or (total is not None and len(items) < total))
             seen_cursor = cur
         elif style == "last_id":
             last_id = _dig(data, "result.last_id") or _dig(data, "last_id")
+            if expected_total is not None and len(items) >= expected_total:
+                return _result(items, pages, truncated=len(items) != expected_total)
             if not last_id or last_id == seen_cursor:
-                return _result(items, pages, truncated=bool(last_id))
+                return _result(items, pages, truncated=bool(last_id) or (expected_total is not None and len(items) < expected_total))
             seen_cursor = last_id
         elif style == "page":
             page_count = _to_int(_dig(data, "result.page_count") or _dig(data, "page_count"))

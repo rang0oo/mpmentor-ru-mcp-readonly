@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 
 DEFAULT_ARCHIVE = (
     "https://github.com/rang0oo/mpmentor-ru-mcp-readonly/"
-    "archive/refs/tags/v0.3.0.zip"
+    "archive/refs/tags/v0.4.2.zip"
 )
 
 

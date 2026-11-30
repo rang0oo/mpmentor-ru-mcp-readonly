@@ -10,8 +10,18 @@ from readonly_mcp.business_store import BusinessStore
 class CostInput(BaseModel):
     model_config=ConfigDict(extra='forbid')
     article: str=Field(min_length=1,description='Точный артикул продавца; цена за продаваемую единицу')
+    sku: str|None=Field(default=None,min_length=1,description='Точный SKU/nmId для привязки себестоимости; особенно полезен Ozon')
     amount: str=Field(description='Себестоимость в RUB, например 42.50. Ноль только по явному указанию пользователя.')
     effective_from: date
+
+
+TAX_REGIMES=[
+    dict(id='income',label='УСН: доходы'),
+    dict(id='income_minus_expenses',label='УСН: доходы минус расходы'),
+    dict(id='general',label='ОСНО'),
+    dict(id='patent',label='Патент'),
+    dict(id='manual',label='Другой режим / подтверждённые налоговые суммы'),
+]
 
 
 class TaxInput(BaseModel):
@@ -72,7 +82,7 @@ def get_business_settings(market:Literal['wb','ozon'],articles:list[str]|None=No
     missing_costs=[a for a in dict.fromkeys(articles or []) if a not in settings['costs']]
     tax=settings['tax']
     missing_tax=['regime','rate_percent','vat_percent','effective_from'] if tax is None else [
-        key for key in ('rate_percent','vat_percent') if tax[key] is None]
+        key for key in ('rate_percent','vat_percent') if tax[key] is None and (key=='vat_percent' or tax['regime'] in ('income','income_minus_expenses'))]
     questions=[]
     if missing_costs:
         questions.append('Укажите себестоимость в ₽ за продаваемую единицу для '+
@@ -82,7 +92,7 @@ def get_business_settings(market:Literal['wb','ozon'],articles:list[str]|None=No
                 'vat_percent':'ставка НДС, %','effective_from':'дата начала действия'}
         questions.append('Для кабинета '+cabinet+' ('+market+') укажите недостающие налоговые настройки: '+
                          ', '.join(labels[key] for key in missing_tax)+'. Нулевой НДС тоже нужно указать явно.')
-    return dict(settings=settings,missing_cost_articles=missing_costs,
+    return dict(settings=settings,tax_regimes=TAX_REGIMES,default_tax_regime=None,missing_cost_articles=missing_costs,
                 missing_tax_fields=missing_tax,questions=questions,
                 ready_for_tax_model=not missing_tax,
                 warning='Налоговый режим хранится по вашему указанию. Полнота финансовых расходов проверяется отдельно.')

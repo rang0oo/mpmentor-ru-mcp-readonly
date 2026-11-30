@@ -7,7 +7,52 @@ from datetime import date
 from typing import Literal
 
 
+ADVERTISING_FIELDS = {
+    'expense_rub': ('Статистический рекламный расход', 'RUB', 'Итог кабинета требует полного охвата; полный расход SKU требует полного распределения. Не прибавлять к финансовым списаниям.'),
+    'known_expense_rub': ('Расход доступной части контрольных источников', 'RUB', 'Не заменяет полный итог при control_complete=false.'),
+    'confirmed_shared_expense_rub': ('Подтверждённые общие рекламные расходы', 'RUB', 'Стоимость сверена, историческая разбивка по SKU не подтверждена. Это не ошибка загрузки.'),
+    'unmatched_expense_rub': ('Разница контроля и детализации', 'RUB', 'Знак сохранён; нельзя подгонять пропорциональным распределением.'),
+    'drr_in_orders': ('Рекламный расход / сумма заказов × 100', '%', 'Отношение сумм. Не процент выкупа.'),
+    'drr_in_gross_sales': ('Рекламный расход / продажи до возвратов × 100', '%', 'База указана в источнике площадки, при неположительной базе null.'),
+    'drr_in_net_sales': ('Рекламный расход / продажи после возвратов × 100', '%', 'WB: оперативная выручка до СПП. Ozon: предварительные начисления. Не финальная реализация.'),
+    'drr_direct_in_orders': ('Только прямой рекламный расход SKU / сумма заказов × 100', '%', 'Не полный ДРР SKU, если есть общие или несопоставленные расходы.'),
+    'cluster_analysis': ('Поисковые кластеры WB по дням', 'detail', 'Подмножество статистики кампании, не дополнительный расход. Отсутствующие показы/выручка не восстанавливаются выдуманными значениями. Для Ozon не применяется.'),
+    'control_reconciliation_complete': ('Контроли и детализация всех кампаний сверены', 'flag', 'Допускает подтверждённые общие расходы; отличается от allocation_complete.'),
+}
+
+EXPENSE_FIELDS = {
+    'signed_operations_total': ('Начисления минус удержания площадки', 'RUB', 'Не прибыль и не банковская выплата; итог и категории не складывать.'),
+    'final_marketplace_total': ('Сверенный итог реестра на дату получения', 'RUB', 'null без полной раскладки и независимого контроля; площадка может пересмотреть данные.'),
+    'independent_reconciliation': ('Результат проверки отдельным финансовым отчётом', 'status', 'matched требует совпадения периода контроля, валюты и охвата; Ozon может потребовать соседние дни недели.'),
+    'profit': ('Прибыль не рассчитывается этим инструментом', 'RUB', 'Всегда null: нужны себестоимость, налоги и внеплощадочные расходы.'),
+}
+
+PROFIT_FIELDS = {
+    'profit': ('Прибыль после подтверждённых расходов, себестоимости и налогов', 'RUB', 'null при пропусках или несверенной экономике; не банковская выплата.'),
+    'estimated_profit': ('Прибыль после расчётного управленческого резерва налога', 'RUB', 'Оценка, не подтверждённый налог и не чистая прибыль по декларации.'),
+    'direct_profit_before_shared': ('Вклад SKU после прямых расходов и налогов', 'RUB', 'Общие расходы остаются на уровне кабинета.'),
+    'profit_after_shared': ('Прибыль SKU с явно выбранным распределением общих сумм', 'RUB', 'Распределение оценочное; без него при общих расходах null.'),
+    'margin_percent': ('Прибыль / положительная выручка × 100', '%', 'При неположительной выручке или неизвестной прибыли null.'),
+}
+
+RNP_FIELDS={
+    'cohort_buyouts': ('Выкупы заказов выбранного периода', 'шт', 'WB по дате заказа; Ozon точное сопоставление отправления/SKU с финансовыми начислениями. Не выкупы по финансовой дате.'),
+    'financial_buyouts': ('Выкупы в строках финансового периода', 'шт', 'WB rrDate, Ozon дата начисления; не конверсия заказов этой недели.'),
+    'pending_units': ('Заказы без окончательного исхода в наблюдении', 'шт', 'Не считать отказами. Зрелость по возрасту не доказывает отсутствие поздних возвратов.'),
+    'current_cohort_expected_rub_at_order_prices': ('Ожидаемый результат когорты в ценах заказов', 'RUB', 'Прогноз, не факт реализации, прибыль или выплата.'),
+    'wape_percent': ('Сумма абсолютных ошибок / сумма факта × 100', '%', 'Ретроспективный holdout, актуальная версия истории. При нулевом факте null.'),
+    'organic_ordered_units': ('Органические заказы независимо не идентифицированы', 'шт', 'Не вычитать пересекающиеся атрибуции рекламы из всех заказов.'),
+}
+
 CONTRACTS = {
+    ('wb','business_rnp'): {'source':'https://dev.wildberries.ru/docs/openapi/analytics','fields':RNP_FIELDS},
+    ('ozon','business_rnp'): {'source':'https://docs.ozon.ru/api/seller/','fields':RNP_FIELDS},
+    ('wb','business_profit'): {'source':'https://dev.wildberries.ru/docs/openapi/documents-and-accounting','fields':PROFIT_FIELDS},
+    ('ozon','business_profit'): {'source':'https://docs.ozon.ru/api/seller/','fields':PROFIT_FIELDS},
+    ('wb','business_expenses'): {'source':'https://dev.wildberries.ru/docs/openapi/documents-and-accounting','fields':EXPENSE_FIELDS},
+    ('ozon','business_expenses'): {'source':'https://docs.ozon.ru/api/seller/','fields':EXPENSE_FIELDS},
+    ('wb','business_advertising'): {'source':'https://dev.wildberries.ru/docs/openapi/promotion','fields':ADVERTISING_FIELDS},
+    ('ozon','business_advertising'): {'source':'https://docs.ozon.ru/api/performance/','fields':ADVERTISING_FIELDS},
     ('wb', 'get_product_rnp'): {
         'source': 'https://dev.wildberries.ru/openapi/reports',
         'fields': {

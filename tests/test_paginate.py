@@ -104,3 +104,42 @@ def test_page_style_nonnumeric_page_count_does_not_crash():
     out = asyncio.run(fetch_all(_FakeClient(responder), spec, limit=100))
     assert out["ok"] is True
     assert out["total_fetched"] == 2
+
+
+def test_ozon_cursor_prefers_total_items_over_deprecated_total():
+    spec=EndpointSpec(operation_id='ozon_stocks_info',method='POST',host='h',path='/v4/product/info/stocks',pagination='cursor',items_path='items')
+    pages=iter([{'items':[1],'cursor':'next','total':1,'total_items':2},{'items':[2],'cursor':'','total_items':2}])
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:next(pages)),spec))
+    assert out['items']==[1,2] and out['truncated'] is False
+
+
+def test_ozon_cursor_missing_total_with_total_items_detects_short_export():
+    spec=EndpointSpec(operation_id='ozon_prices_get',method='POST',host='h',path='/v5/product/info/prices',pagination='cursor',items_path='items')
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:{'items':[1],'cursor':'','total_items':2}),spec))
+    assert out['truncated'] is True
+
+
+def test_ozon_product_list_checks_nested_total_items():
+    spec=EndpointSpec(operation_id='ozon_product_list',method='POST',host='h',path='/v3/product/list',pagination='last_id',items_path='result.items')
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:{'result':{'items':[1],'last_id':'','total_items':2}}),spec))
+    assert out['truncated'] is True
+
+
+def test_empty_page_cannot_confirm_total_items_not_reached():
+    spec=EndpointSpec(operation_id='ozon_stocks_info',method='POST',host='h',path='/v4/product/info/stocks',pagination='cursor',items_path='items')
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:{'items':[],'cursor':'','total_items':2}),spec))
+    assert out['truncated'] is True
+
+
+def test_ozon_product_list_without_old_total_fetches_all_pages():
+    spec=EndpointSpec(operation_id='ozon_product_list',method='POST',host='h',path='/v3/product/list',pagination='last_id',items_path='result.items')
+    pages=iter([{'result':{'items':[1],'last_id':'next','total_items':2}},{'result':{'items':[2],'last_id':'end','total_items':2}}])
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:next(pages)),spec))
+    assert out['items']==[1,2] and out['truncated'] is False
+
+
+def test_total_items_is_retained_when_terminal_page_omits_counter():
+    spec=EndpointSpec(operation_id='ozon_stocks_info',method='POST',host='h',path='/v4/product/info/stocks',pagination='cursor',items_path='items')
+    pages=iter([{'items':[1],'cursor':'next','total_items':2},{'items':[],'cursor':''}])
+    out=asyncio.run(fetch_all(_FakeClient(lambda loc:next(pages)),spec))
+    assert out['truncated'] is True

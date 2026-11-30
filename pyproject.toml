@@ -1,6 +1,6 @@
 [project]
 name = "marketplaces-mcp-ru-readonly"
-version = "0.3.0"
+version = "0.4.2"
 description = "Read-only Codex MCP gateway for Wildberries and Ozon seller APIs"
 keywords = ["mcp", "model-context-protocol", "wildberries", "ozon", "seller-api", "marketplace", "ecommerce", "read-only", "codex"]
 readme = "README.md"
@@ -40,4 +40,4 @@ wb_mcp = ["endpoints.yaml", "workflows.yaml"]
 # it from ../ozon_mcp/perf_endpoints.yaml — it MUST ship inside ozon_mcp.
 ozon_mcp = ["endpoints.yaml", "perf_endpoints.yaml", "workflows.yaml"]
 ozon_perf_mcp = ["workflows.yaml"]
-readonly_mcp = ["rnp.html", "skills/product-rnp/SKILL.md"]
+readonly_mcp = ["*.html", "*.js", "*.css", "skills/product-rnp/SKILL.md"]

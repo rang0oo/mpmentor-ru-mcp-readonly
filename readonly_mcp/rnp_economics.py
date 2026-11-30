@@ -1,4 +1,5 @@
 """Operational sales and advertising with explicit date bases and missing data."""
+from readonly_mcp import collection
 import asyncio
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -88,7 +89,7 @@ async def wb_sales(request, start, end, pause=60):
     rows, seen, cursor = {}, set(), str(start)
     for page in range(20):
         if page:
-            await asyncio.sleep(pause)
+            await collection.sleep(pause)
         batch = await request({'dateFrom': cursor, 'flag': 0}, None)
         if not isinstance(batch, list):
             raise ValueError('Invalid sales page')
@@ -181,7 +182,7 @@ async def wb_advertising(campaign_request, stats_request, start, end, pause=20):
     result = []
     for offset in range(0, len(ids), 50):
         if offset:
-            await asyncio.sleep(pause)
+            await collection.sleep(pause)
         batch_ids = ids[offset:offset + 50]
         batch = await stats_request(dict(ids=','.join(map(str, batch_ids)),
                                         beginDate=str(start), endDate=str(end)), None)

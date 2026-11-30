@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import venv
+from readonly_mcp import __version__
 from datetime import datetime
 from pathlib import Path
 
@@ -20,7 +21,7 @@ APP_DIR = APP_HOME / "readonly-app"
 SERVER_NAME = "marketplaces-ru-readonly"
 RUNTIME_ITEMS = [
     "core", "wb_mcp", "ozon_mcp", "ozon_perf_mcp", "readonly_mcp",
-    "pyproject.toml", "LICENSE",
+    "pyproject.toml", "LICENSE", "README.md",
 ]
 
 
@@ -195,6 +196,7 @@ def write_install_record(*, app_dir: Path, network_mode: str, interface: str) ->
     record.write_text(json.dumps({
         "installed_at": datetime.now().isoformat(timespec="seconds"),
         "mcp_server": SERVER_NAME,
+        "version": __version__,
         "app_dir": str(app_dir),
         "read_only": True,
         "network_mode": network_mode,

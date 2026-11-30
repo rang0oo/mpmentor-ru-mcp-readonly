@@ -23,3 +23,22 @@ def test_gateway_keeps_remote_readonly_tools_and_marks_local_settings_as_local_w
     tool=gateway._tool_manager._tools['save_business_settings']
     assert tool.annotations.readOnlyHint is False
     assert tool.annotations.openWorldHint is False
+
+
+def test_new_user_selects_tax_regime_instead_of_inheriting_owner_settings(monkeypatch,tmp_path):
+    monkeypatch.setenv('MARKETPLACE_MCP_HOME',str(tmp_path))
+    monkeypatch.setattr('readonly_mcp.business_settings.active_cabinet',lambda market:'new shop')
+    result=get_business_settings('ozon',on_date='2026-11-22')
+    assert result['settings']['tax'] is None
+    assert result['default_tax_regime'] is None
+    assert {r['id'] for r in result['tax_regimes']}=={'income','income_minus_expenses','general','patent','manual'}
+    assert result['questions']
+
+
+def test_patent_can_store_amount_based_model_without_inventing_percentage(monkeypatch,tmp_path):
+    monkeypatch.setenv('MARKETPLACE_MCP_HOME',str(tmp_path))
+    monkeypatch.setattr('readonly_mcp.business_settings.active_cabinet',lambda market:'new shop')
+    save_business_settings('wb',tax=TaxInput(regime='patent',vat_percent='0',effective_from='2026-01-01'))
+    result=get_business_settings('wb',on_date='2026-11-22')
+    assert result['missing_tax_fields']==[]
+    assert result['settings']['tax']['rate_percent'] is None

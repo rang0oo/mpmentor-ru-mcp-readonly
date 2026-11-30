@@ -134,14 +134,20 @@ def match_product(market,cabinet,*,sku,article,catalog):
     return dict(candidates[0])
 
 
-def explain_business_methodology()->dict:
+def explain_business_methodology(section:Literal['summary','dashboard_contract']='summary')->dict:
     """Формулы нашего MCP, базы показателей и границы подтверждения MPSTATS.
 
+    section=dashboard_contract возвращает машиночитаемый контракт показателей,
+    схемы значений, требования к источникам и пробелы интеграции без API.
     Прочитай перед расчётом. Проверка на выборке не доказывает внутренний
     алгоритм. Общие расходы не распределяются без явно выбранного правила.
     Самостоятельные расчёты не обращаются к MPSTATS и не зависят от подписки.
     """
-    return dict(version='1',validated_on='2026-11-24',reference_periods=[
+    if section=='dashboard_contract':
+        from readonly_mcp.dashboard_contract import dashboard_data_contract
+        return dashboard_data_contract()
+    if section!='summary':raise ValueError('Unknown methodology section')
+    return dict(dashboard_contract_version='dashboard_contract_v1',version='1',validated_on='2026-11-24',reference_periods=[
         '2026-11-09/2026-11-15','2026-11-16/2026-11-22'],
         formulas=[
             dict(id='drr_orders',formula='advertising / ordered_rub × 100',status='reference_checked'),

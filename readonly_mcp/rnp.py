@@ -1,4 +1,5 @@
 """Compact order pulse by marketplace SKU."""
+from readonly_mcp import collection
 import asyncio
 import logging
 import sqlite3
@@ -26,11 +27,13 @@ def source(server, operation):
         spec = server.catalog.get(operation)
         if spec.safety != "read":
             raise RuntimeError("Report requires a read-only API endpoint")
-        result = await server.client.call_spec(spec, query=query, json_body=body)
-        if not result.get("ok"):
-            code = result.get("code")
-            raise SourceError(f"API {code}" if isinstance(code, int) else "API недоступен")
-        return result["data"]
+        async def fetch():
+            result = await server.client.call_spec(spec, query=query, json_body=body)
+            if not result.get("ok"):
+                code = result.get("code")
+                raise SourceError(f"API {code}" if isinstance(code, int) else "API недоступен")
+            return result["data"]
+        return await collection.read([server.__name__,operation,query,body],fetch)
     return request
 
 
@@ -182,7 +185,7 @@ async def get_product_rnp(market: Market = "all", query: str | None = None,
                           end_date: date | None = None,
                           include_economics: bool = True,
                           start_date: date | None = None) -> ProductReport:
-    """РНП WB/Ozon за 7 завершённых дней МСК и сравнение с предыдущими 7.
+    """Компактный РНП WB/Ozon за 7 завершённых дней; полный отчёт — business_rnp.
 
     Заказы, выкупы, возвраты, реклама и ДРР заказов/продаж по SKU и кабинету.
     WB: продажи Statistics по дате продажи, реклама fullstats (без медийной).

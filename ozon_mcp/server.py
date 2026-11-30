@@ -91,7 +91,7 @@ async def ozon_get_products(visibility: str = "ALL", limit: int = 100,
     """
     body = {"filter": {"visibility": visibility}, "limit": min(limit, 1000)}
     if last_id:
-        body["last_id"] = last_id
+        body["cursor"] = last_id
     spec = catalog.get("ozon_product_list")
     return _j(await client.call_spec(spec, json_body=body))
 
@@ -108,12 +108,12 @@ async def ozon_get_stocks(visibility: str = "ALL", limit: int = 100,
     Args:
         visibility: product visibility filter (default ALL).
         limit: page size (<=1000).
-        last_id: cursor for pagination.
+        last_id: cursor from the native response (sent as cursor).
     Returns JSON with stock per product (present, reserved) per warehouse type.
     """
     body = {"filter": {"visibility": visibility}, "limit": min(limit, 1000)}
     if last_id:
-        body["last_id"] = last_id
+        body["cursor"] = last_id
     spec = catalog.get("ozon_stocks_info")
     return _j(await client.call_spec(spec, json_body=body))
 

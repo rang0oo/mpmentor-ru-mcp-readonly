@@ -51,3 +51,12 @@ def test_reconciliation_reports_exact_decimal_difference():
     result = reconcile_marketplace_totals('100.05', '100.01', context, context)
     assert result['status'] == 'mismatch'
     assert result['difference'] == '0.04'
+
+
+@pytest.mark.parametrize('market',['wb','ozon'])
+def test_advertising_contract_distinguishes_shared_costs_from_unmatched_costs(market):
+ result=explain_marketplace_metrics(market,'business_advertising',
+   ['confirmed_shared_expense_rub','unmatched_expense_rub','drr_in_net_sales','cluster_analysis'])
+ assert result['unknown_fields']==[]
+ assert result['metrics']['confirmed_shared_expense_rub']['unit']=='RUB'
+ assert result['metrics']['unmatched_expense_rub']['unit']=='RUB'

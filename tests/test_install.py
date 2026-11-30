@@ -126,6 +126,7 @@ def test_write_install_record_contains_no_credentials(tmp_path, monkeypatch):
     data = json.loads(record.read_text(encoding="utf-8"))
     assert data["mcp_server"] == "marketplaces-ru-readonly"
     assert data["read_only"] is True
+    assert data["version"] == install.__version__
     blob = record.read_text(encoding="utf-8")
     assert "api_key" not in blob.lower()
     assert "token" not in blob.lower()
@@ -149,3 +150,8 @@ def test_provision_uses_symlinks_on_posix_for_portable_python(monkeypatch, tmp_p
     monkeypatch.setattr(install.subprocess, "run", lambda *a, **k: None)
     install.provision(tmp_path)
     assert created == [(install.os.name != "nt", tmp_path / ".venv")]
+
+
+def test_runtime_includes_readme_required_by_project_metadata(tmp_path):
+    app=install.install_app(ROOT,tmp_path/'fresh-app')
+    assert (app/'README.md').is_file()
